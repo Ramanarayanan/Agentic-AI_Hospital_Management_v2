@@ -5,6 +5,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     database_url: str = "sqlite:///./hospital_management.db"
 
+    # Deterministic Python is the default. CrewAI Flow is an optional execution engine.
+    agent_execution_mode: str = "python"
+
     # synthetic is permitted only for local development; production must use FHIR R4.
     fhir_mode: str = "synthetic"
     fhir_base_url: str | None = None
