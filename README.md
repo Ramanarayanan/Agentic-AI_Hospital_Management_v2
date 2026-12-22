@@ -12,6 +12,7 @@ No hospital EHR, licensed drug-interaction provider, or workforce identity provi
 - Deterministic Guardian checks; missing or incomplete evidence remains UNKNOWN.
 - Strict adapter boundary for a licensed DDI provider.
 - Scribe review draft; Orchestrator workflow and pending clinician approval.
+- Optional deterministic CrewAI Flow mode and LLM-powered bounded CrewAI agents using local Ollama; Python remains the clinical safety authority.
 - Local-only two-clinician demo authentication and production OIDC RS256/JWKS integration.
 - Maker-checker approval rule and SQLAlchemy persistence for reviews/audit events.
 
@@ -24,6 +25,13 @@ The adapted UI:
 - Displays evidence summary, safety checks, and Scribe draft.
 - Records an independent clinician decision through POST /v1/reviews/{review_id}/decision.
 - Sends bearer authentication tokens with protected API requests.
+
+## Agent execution modes
+Set `AGENT_EXECUTION_MODE=python` (default), `crewai_flow`, or `crewai_ollama` in `.env`.
+
+For LLM-powered bounded agents, install Ollama locally, run `ollama pull qwen3:8b`, and set `AGENT_EXECUTION_MODE=crewai_ollama`. CrewAI connects to Ollama's local OpenAI-compatible endpoint. The Archivist, Guardian, Scribe, and Orchestrator use LLMs for evidence summarization, explanation, drafting, and bounded coordination. FHIR retrieval and safety classifications remain Python tools; the LLM cannot change PASS/FLAG/UNKNOWN results, write to the EHR, prescribe, or approve a review. See [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
+
+Ollama model choice is configurable through `OLLAMA_MODEL`; the default `qwen3:8b` is a general-purpose local model with tool-calling support, not a clinically validated model. Use synthetic data only until the model, prompts, tool use, privacy controls, and outputs have been evaluated and approved.
 
 ## Clinical and security limitations
 This is an engineering prototype, not a validated medical device or production clinical decision support system. The synthetic fixture is not real clinical data. The FHIR adapter has not been tested against a hospital implementation. The DDI adapter is an integration contract, not a built-in interaction database; until a licensed provider is selected and configured, DDI status remains UNKNOWN. Exact coded allergy matching does not replace allergy reconciliation.
@@ -67,10 +75,11 @@ Example request:
 
 Proposed medications, if provided, must be confirmed RxNorm URNs in the form urn:rxnorm:{RxCUI}; free-text medication names are rejected.
 
-## Agent sequence
-API -> Orchestrator -> Archivist -> Guardian -> Scribe -> PENDING_CLINICIAN_APPROVAL -> independent clinician decision
+## Workflow sequence
 
-See docs/WORKFLOWS.md, docs/ADAPTERS_AND_APPROVAL.md, docs/LOCAL_DEVELOPMENT.md, and docs/FRONTEND.md.
+API -> Python FHIR retrieval -> Python deterministic Guardian checks -> LLM-assisted summaries/draft (when enabled) -> pending clinician approval -> independent clinician decision.
+
+See [docs/WORKFLOWS.md](docs/WORKFLOWS.md), [docs/ADAPTERS_AND_APPROVAL.md](docs/ADAPTERS_AND_APPROVAL.md), [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md), and [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Production readiness work still required
 - Select a hospital FHIR R4 endpoint and implement SMART/OAuth token lifecycle, scopes, consent, patient-level authorization, pagination, and vendor-specific conformance tests.

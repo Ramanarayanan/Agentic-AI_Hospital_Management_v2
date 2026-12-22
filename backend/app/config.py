@@ -5,6 +5,15 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     database_url: str = "sqlite:///./hospital_management.db"
 
+    # Deterministic Python is the default. CrewAI Flow is an optional execution engine.
+    # python: deterministic Python orchestrator; crewai_flow: deterministic CrewAI Flow;
+    # crewai_ollama: LLM-powered bounded CrewAI agents using local Ollama.
+    agent_execution_mode: str = "python"
+    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_model: str = "qwen3:8b"
+    ollama_timeout_seconds: float = 120.0
+    ollama_max_tokens: int = 2048
+
     # synthetic is permitted only for local development; production must use FHIR R4.
     fhir_mode: str = "synthetic"
     fhir_base_url: str | None = None
