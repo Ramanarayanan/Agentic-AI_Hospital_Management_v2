@@ -20,6 +20,21 @@ class FhirBundle:
 class AdapterUnavailable(RuntimeError):
     pass
 
+class SyntheticFhirAdapter:
+    """Deterministic synthetic fixture adapter. Never use with real patient data."""
+    SOURCE = "synthetic-fixture-v1"
+
+    def retrieve_patient_context(self, patient_id: str) -> FhirBundle:
+        if patient_id != "synthetic-patient-001":
+            raise KeyError("Unknown synthetic patient id. Use synthetic-patient-001 in local demo mode.")
+        patient = {"resourceType": "Patient", "id": patient_id, "active": True, "name": [{"text": "SYNTHETIC TEST PATIENT"}], "gender": "unknown"}
+        allergy = {"resourceType": "AllergyIntolerance", "id": "synthetic-allergy-001", "patient": {"reference": f"Patient/{patient_id}"}, "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", "code": "active"}]}, "code": {"text": "Unverified allergy history; coded substance not supplied"}}
+        references = [
+            {"source": self.SOURCE, "resource_type": "Patient", "resource_id": patient_id},
+            {"source": self.SOURCE, "resource_type": "AllergyIntolerance", "resource_id": allergy["id"]},
+        ]
+        return FhirBundle(patient=patient, allergies=[allergy], references=references, complete=True)
+
 class FhirR4Adapter:
     """Read-only HL7 FHIR R4 adapter. Configure a hospital-approved endpoint and scoped credential."""
     def __init__(self, base_url=None, bearer_token=None, timeout=None):
@@ -85,16 +100,16 @@ class DdiResult:
     complete: bool = False
 
 class DdiKnowledgeAdapter:
-    """Strict adapter contract for a licensed clinical DDI service; not an interaction engine itself."""
+    """Strict integration boundary for a licensed clinical DDI service; not an interaction engine."""
     def __init__(self):
         self.url, self.token = settings.ddi_api_url, settings.ddi_api_token
         self.source_name, self.source_version = settings.ddi_source_name, settings.ddi_source_version
 
     def check(self, medication_codes):
         if not all([self.url, self.token, self.source_name, self.source_version]):
-            return DdiResult("UNKNOWN", "A licensed drug-interaction service and source/version are not configured.")
+            return DdiResult("UNKNOWN", "No licensed drug-interaction provider is selected or configured.")
         if not medication_codes:
-            return DdiResult("UNKNOWN", "Medication concepts could not be reliably coded; interaction check was not run.")
+            return DdiResult("UNKNOWN", "Medication concepts are not coded; interaction check was not run.")
         try:
             with httpx.Client(timeout=10.0, follow_redirects=False) as client:
                 response = client.post(self.url, headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}, json={"medications": medication_codes, "requested_at": datetime.now(timezone.utc).isoformat()})
@@ -102,6 +117,8 @@ class DdiKnowledgeAdapter:
                 payload = response.json()
             if not isinstance(payload, dict) or payload.get("status") not in {"PASS", "FLAG"} or not isinstance(payload.get("findings"), list):
                 raise ValueError("DDI response schema/status is invalid.")
-            return DdiResult(payload["status"], str(payload.get("summary") or "DDI service returned a result."), self.source_name, self.source_version, payload["findings"], payload.get("complete") is True)
+            complete = payload.get("complete") is True
+            status = payload["status"] if complete else "UNKNOWN"
+            return DdiResult(status, str(payload.get("summary") or "DDI provider returned a result."), self.source_name, self.source_version, payload["findings"], complete)
         except Exception as exc:
-            return DdiResult("UNKNOWN", f"DDI service unavailable or response invalid ({type(exc).__name__}); no negative conclusion is inferred.")
+            return DdiResult("UNKNOWN", f"DDI provider unavailable or response invalid ({type(exc).__name__}); no negative conclusion is inferred.")
