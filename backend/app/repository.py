@@ -12,6 +12,7 @@ class ReviewRecord(Base):
     __tablename__ = "clinical_reviews"
     review_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     patient_id: Mapped[str] = mapped_column(String(128), index=True)
+    created_by: Mapped[str] = mapped_column(String(256))
     status: Mapped[str] = mapped_column(String(40), index=True)
     checks: Mapped[dict] = mapped_column(JSON)
     evidence_summary: Mapped[str] = mapped_column(Text)
