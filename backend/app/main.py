@@ -33,7 +33,7 @@ def create_review(request: ReviewRequest, claims: dict = Depends(require_clinici
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Clinical data retrieval/workflow failed ({type(exc).__name__}).")
     review_id = str(uuid4())
-    record = ReviewRecord(review_id=review_id, patient_id=request.patient_id, status=state, checks=[x.model_dump() for x in checks], evidence_summary=summary, scribe_note=note)
+    record = ReviewRecord(review_id=review_id, patient_id=request.patient_id, created_by=claims["sub"], status=state, checks=[x.model_dump() for x in checks], evidence_summary=summary, scribe_note=note)
     db.add(record)
     db.commit()
     record_event(db, review_id, claims["sub"], "REVIEW_CREATED")
@@ -51,6 +51,8 @@ def decide_review(review_id: UUID, decision: ClinicianDecision, claims: dict = D
     if not record: raise HTTPException(status_code=404, detail="Review not found.")
     if record.status != "PENDING_CLINICIAN_APPROVAL":
         raise HTTPException(status_code=409, detail="Only pending reviews can receive a clinician decision.")
+    if record.created_by == claims["sub"]:
+        raise HTTPException(status_code=403, detail="A different clinician must approve or reject this review (maker-checker control).")
     record.status = decision.decision
     record.decision_by = claims["sub"]
     record.decision_at = datetime.now(timezone.utc)
