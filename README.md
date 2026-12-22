@@ -75,6 +75,12 @@ Example request:
 
 Proposed medications, if provided, must be confirmed RxNorm URNs in the form urn:rxnorm:{RxCUI}; free-text medication names are rejected.
 
+## Workflow sequence
+
+API -> Python FHIR retrieval -> Python deterministic Guardian checks -> LLM-assisted summaries/draft (when enabled) -> pending clinician approval -> independent clinician decision.
+
+See [docs/WORKFLOWS.md](docs/WORKFLOWS.md), [docs/ADAPTERS_AND_APPROVAL.md](docs/ADAPTERS_AND_APPROVAL.md), [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md), and [docs/FRONTEND.md](docs/FRONTEND.md).
+
 ## Production readiness work still required
 - Select a hospital FHIR R4 endpoint and implement SMART/OAuth token lifecycle, scopes, consent, patient-level authorization, pagination, and vendor-specific conformance tests.
 - Select a licensed DDI source, map its API schema, validate coverage and severity semantics, and obtain clinical governance approval.
