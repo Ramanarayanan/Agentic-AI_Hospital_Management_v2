@@ -12,6 +12,7 @@ No hospital EHR, licensed drug-interaction provider, or workforce identity provi
 - Deterministic Guardian checks; missing or incomplete evidence remains UNKNOWN.
 - Strict adapter boundary for a licensed DDI provider.
 - Scribe review draft; Orchestrator workflow and pending clinician approval.
+- Optional CrewAI Flow execution mode for the existing Python agents; deterministic Python remains the default and safety authority.
 - Local-only two-clinician demo authentication and production OIDC RS256/JWKS integration.
 - Maker-checker approval rule and SQLAlchemy persistence for reviews/audit events.
 
@@ -24,6 +25,9 @@ The adapted UI:
 - Displays evidence summary, safety checks, and Scribe draft.
 - Records an independent clinician decision through POST /v1/reviews/{review_id}/decision.
 - Sends bearer authentication tokens with protected API requests.
+
+## Agent execution modes
+Set `AGENT_EXECUTION_MODE=python` (default) or `AGENT_EXECUTION_MODE=crewai_flow` in `.env`. The CrewAI Flow mode executes the same deterministic Archivist -> Guardian -> Scribe Python methods. It does not create autonomous LLM agents, require a model API key, or allow an LLM to decide clinical safety. Both modes use the same FastAPI review persistence and clinician approval workflow. See [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
 
 ## Clinical and security limitations
 This is an engineering prototype, not a validated medical device or production clinical decision support system. The synthetic fixture is not real clinical data. The FHIR adapter has not been tested against a hospital implementation. The DDI adapter is an integration contract, not a built-in interaction database; until a licensed provider is selected and configured, DDI status remains UNKNOWN. Exact coded allergy matching does not replace allergy reconciliation.
@@ -66,11 +70,6 @@ Example request:
     }
 
 Proposed medications, if provided, must be confirmed RxNorm URNs in the form urn:rxnorm:{RxCUI}; free-text medication names are rejected.
-
-## Agent sequence
-API -> Orchestrator -> Archivist -> Guardian -> Scribe -> PENDING_CLINICIAN_APPROVAL -> independent clinician decision
-
-See docs/WORKFLOWS.md, docs/ADAPTERS_AND_APPROVAL.md, docs/LOCAL_DEVELOPMENT.md, and docs/FRONTEND.md.
 
 ## Production readiness work still required
 - Select a hospital FHIR R4 endpoint and implement SMART/OAuth token lifecycle, scopes, consent, patient-level authorization, pagination, and vendor-specific conformance tests.
