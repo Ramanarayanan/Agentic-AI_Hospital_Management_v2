@@ -72,14 +72,16 @@ def test_llm_agent_outputs_cannot_change_python_safety_results(monkeypatch):
             return function
         return decorate
 
+    fake_tools = SimpleNamespace(tool=fake_tool)
     fake_crewai = SimpleNamespace(
         Agent=FakeAgent,
         Crew=FakeCrew,
         Process=SimpleNamespace(sequential="sequential"),
         Task=FakeTask,
+        tools=fake_tools,
     )
     monkeypatch.setitem(sys.modules, "crewai", fake_crewai)
-    monkeypatch.setitem(sys.modules, "crewai.tools", SimpleNamespace(tool=fake_tool))
+    monkeypatch.setitem(sys.modules, "crewai.tools", fake_tools)
     monkeypatch.setattr(runner_module, "assert_ollama_model_available", lambda: None)
     monkeypatch.setattr(runner_module, "build_ollama_llm", lambda: object())
 
