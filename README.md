@@ -54,7 +54,7 @@ See docs/WORKFLOWS.md and docs/ADAPTERS_AND_APPROVAL.md.
 - Connect and contract-test the specific hospital FHIR server; implement SMART Backend Services/OAuth token acquisition and refresh, consent, patient-level authorization, and vendor pagination.
 - Select a licensed DDI source, map its API schema, validate coverage and severity semantics, and obtain clinical governance approval.
 - Add terminology mapping/reconciliation with user confirmation; current coded allergy comparison only detects exact RxNorm code matches.
-- Add maker-checker separation, MFA policy, database migrations, encryption, backup/restore, immutable external audit export, rate limiting, monitoring, retention, and incident response.
+- Add MFA policy, database migrations, encryption, backup/restore, immutable external audit export, rate limiting, monitoring, retention, and incident response. The API enforces a basic maker-checker rule: a different clinician must make the final decision.
 - Conduct clinical validation, usability testing, privacy/security assessment, and regulatory review before any patient-care use.
 
 ## Security
