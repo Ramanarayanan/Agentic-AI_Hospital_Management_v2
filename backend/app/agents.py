@@ -29,7 +29,10 @@ class Guardian:
     def evaluate(self, context: FhirBundle, proposed_medications: list[str]) -> list[SafetyCheck]:
         checks = []
         allergy_refs = [EvidenceReference(source=r["source"], resource_type=r["resource_type"], resource_id=r["resource_id"]) for r in context.references if r["resource_type"] == "AllergyIntolerance"]
-        checks.append(SafetyCheck(check_name="patient_context_completeness", status="PASS" if context.complete else "UNKNOWN", explanation="FHIR reads completed." if context.complete else "One or more FHIR resource searches failed or were paginated.", evidence=[]))
+        synthetic_source = any(str(ref.get("source", "")).startswith("synthetic-") for ref in context.references)
+        context_verified = context.complete and not synthetic_source
+        context_explanation = ("FHIR reads completed." if context_verified else "Synthetic fixture data is not a verified patient record." if synthetic_source else "One or more FHIR resource searches failed or were paginated.")
+        checks.append(SafetyCheck(check_name="patient_context_completeness", status="PASS" if context_verified else "UNKNOWN", explanation=context_explanation, evidence=[]))
         allergy_codes = set()
         for allergy in context.allergies:
             status_codings = allergy.get("clinicalStatus", {}).get("coding", [])
