@@ -10,8 +10,8 @@ class MinimisedInput:
 
 # Illustrative minimisation only. Regexes are not a validated de-identification system.
 _PATTERNS = [
-    re.compile(r"\\b[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b"),
-    re.compile(r"\\b(?:\\+?\\d[\\d ()-]{7,}\\d)\\b"),
+    re.compile(r"\b[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b"),
+    re.compile(r"\b(?:\\+?\\d[\\d ()-]{7,}\\d)\\b"),
 ]
 
 def minimise(request) -> MinimisedInput:
