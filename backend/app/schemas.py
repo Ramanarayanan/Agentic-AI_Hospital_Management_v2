@@ -1,5 +1,6 @@
 from typing import Literal
-from pydantic import BaseModel, Field, ConfigDict
+import re
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from uuid import UUID
 
 class ReviewRequest(BaseModel):
@@ -7,6 +8,14 @@ class ReviewRequest(BaseModel):
     patient_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._-]+$")
     clinical_question: str = Field(min_length=5, max_length=4000)
     proposed_medications: list[str] = Field(default_factory=list, max_length=30)
+
+    @field_validator("proposed_medications")
+    @classmethod
+    def require_explicit_rxnorm_codes(cls, values: list[str]) -> list[str]:
+        for value in values:
+            if not re.fullmatch(r"urn:rxnorm:[0-9]+", value):
+                raise ValueError("Each proposed medication must be a confirmed RxNorm identifier: urn:rxnorm:{RxCUI}.")
+        return values
 
 class EvidenceReference(BaseModel):
     source: str
