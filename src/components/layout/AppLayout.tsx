@@ -71,7 +71,7 @@ export default function AppLayout() {
           <Paper sx={{ p: 3 }}>
             <Stack spacing={2}>
               <Typography variant="h6">Create clinical review</Typography>
-              <TextField label="Clinician bearer token" value={token} onChange={e => setToken(e.target.value)} type="password" fullWidth required helperText="Use clinician A to create a review; a different clinician token must record the decision." />
+              <TextField label="Clinician bearer token" value={token} onChange={e => setToken(e.target.value)} type="password" fullWidth required helperText="Create with clinician A's token, then replace it with clinician B's token before recording the decision." />
               <TextField label="Patient ID" value={patientId} onChange={e => setPatientId(e.target.value)} fullWidth helperText="Local synthetic mode supports only synthetic-patient-001." />
               <TextField label="Clinical question" value={question} onChange={e => setQuestion(e.target.value)} multiline minRows={3} fullWidth />
               <TextField label="Proposed medication RxNorm URNs (optional)" value={medications} onChange={e => setMedications(e.target.value)} multiline minRows={2} fullWidth placeholder="urn:rxnorm:..." helperText="Enter only confirmed RxNorm identifiers, one per line. Do not enter free-text drug names." />
