@@ -8,11 +8,12 @@ from .schemas import ReviewRequest, ReviewResponse, ClinicianDecision, SafetyChe
 from .adapters import FhirR4Adapter, SyntheticFhirAdapter, DdiKnowledgeAdapter
 from .agents import Archivist, Guardian, Scribe, Orchestrator
 from .crewai_runner import CrewAIFlowRunner
+from .crewai_ollama import CrewAILlmRunner
 from .auth import require_clinician
 from .repository import SessionLocal, ReviewRecord, record_event
 
-if settings.agent_execution_mode not in {"python", "crewai_flow"}:
-    raise RuntimeError("AGENT_EXECUTION_MODE must be python or crewai_flow.")
+if settings.agent_execution_mode not in {"python", "crewai_flow", "crewai_ollama"}:
+    raise RuntimeError("AGENT_EXECUTION_MODE must be python, crewai_flow, or crewai_ollama.")
 if settings.fhir_mode == "synthetic" and settings.app_env != "development":
     raise RuntimeError("Synthetic FHIR mode is permitted only in development.")
 if settings.fhir_mode not in {"synthetic", "fhir"}:
@@ -47,7 +48,7 @@ def serialize(record):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "environment": settings.app_env, "fhir_mode": settings.fhir_mode, "fhir_configured": settings.fhir_mode == "synthetic" or bool(settings.fhir_base_url and settings.fhir_bearer_token), "ddi_configured": bool(settings.ddi_api_url and settings.ddi_api_token and settings.ddi_source_name and settings.ddi_source_version), "auth_mode": settings.auth_mode, "agent_execution_mode": settings.agent_execution_mode, "clinician_auth_configured": (settings.auth_mode == "development" and bool(settings.dev_clinician_token_a and settings.dev_clinician_token_b)) or (settings.auth_mode == "oidc" and bool(settings.oidc_jwks_url and settings.oidc_issuer and settings.oidc_audience))}
+    return {"status": "ok", "environment": settings.app_env, "fhir_mode": settings.fhir_mode, "fhir_configured": settings.fhir_mode == "synthetic" or bool(settings.fhir_base_url and settings.fhir_bearer_token), "ddi_configured": bool(settings.ddi_api_url and settings.ddi_api_token and settings.ddi_source_name and settings.ddi_source_version), "auth_mode": settings.auth_mode, "agent_execution_mode": settings.agent_execution_mode, "ollama_configured": bool(settings.ollama_base_url and settings.ollama_model), "clinician_auth_configured": (settings.auth_mode == "development" and bool(settings.dev_clinician_token_a and settings.dev_clinician_token_b)) or (settings.auth_mode == "oidc" and bool(settings.oidc_jwks_url and settings.oidc_issuer and settings.oidc_audience))}
 
 @app.post("/v1/reviews", response_model=ReviewResponse)
 def create_review(request: ReviewRequest, claims: dict = Depends(require_clinician), db: Session = Depends(get_db)):
@@ -56,6 +57,8 @@ def create_review(request: ReviewRequest, claims: dict = Depends(require_clinici
     scribe = Scribe()
     if settings.agent_execution_mode == "crewai_flow":
         workflow = CrewAIFlowRunner(archivist, guardian, scribe)
+    elif settings.agent_execution_mode == "crewai_ollama":
+        workflow = CrewAILlmRunner(archivist, guardian, scribe)
     else:
         workflow = Orchestrator(archivist, guardian, scribe)
     try:
