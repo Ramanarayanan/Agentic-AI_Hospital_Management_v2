@@ -25,9 +25,12 @@ def test_synthetic_adapter_only_returns_known_fixture():
 
 def test_synthetic_adapter_rejects_unknown_patient():
     import pytest
-    import
     with pytest.raises(KeyError):
         SyntheticFhirAdapter().retrieve_patient_context("real-or-unknown-id")
+
+def test_synthetic_fixture_does_not_pass_clinical_completeness():
+    checks = Guardian(NoDdi()).evaluate(SyntheticFhirAdapter().retrieve_patient_context("synthetic-patient-001"), [])
+    assert next(x for x in checks if x.check_name == "patient_context_completeness").status == "UNKNOWN"
 
 def test_scribe_is_explicitly_a_review_draft():
     note = Scribe().draft("synthetic-patient-001", FhirBundle(patient={"resourceType": "Patient", "id": "synthetic-patient-001"}), [], "Review medicines")
