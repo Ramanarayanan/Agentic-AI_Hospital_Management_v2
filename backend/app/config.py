@@ -3,9 +3,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     cors_origins: str = "http://localhost:5173"
-    enable_llm_agent: bool = False
-    openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    database_url: str = "sqlite:///./hospital_management.db"
+    fhir_base_url: str | None = None
+    fhir_bearer_token: str | None = None
+    fhir_timeout_seconds: float = 10.0
+    ddi_api_url: str | None = None
+    ddi_api_token: str | None = None
+    ddi_source_name: str | None = None
+    ddi_source_version: str | None = None
+    oidc_jwks_url: str | None = None
+    oidc_issuer: str | None = None
+    oidc_audience: str | None = None
+    clinician_role_claim: str = "roles"
+    clinician_role_value: str = "clinician"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
