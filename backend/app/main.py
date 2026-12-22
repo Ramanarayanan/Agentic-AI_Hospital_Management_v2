@@ -16,6 +16,15 @@ if settings.fhir_mode not in {"synthetic", "fhir"}:
     raise RuntimeError("FHIR_MODE must be 'synthetic' or 'fhir'.")
 if settings.auth_mode == "development" and settings.app_env != "development":
     raise RuntimeError("Development authentication is forbidden outside development.")
+if settings.app_env == "production":
+    if settings.fhir_mode != "fhir" or not settings.fhir_base_url or not settings.fhir_bearer_token:
+        raise RuntimeError("Production requires a configured hospital FHIR R4 endpoint and credential.")
+    if settings.auth_mode != "oidc" or not all([settings.oidc_jwks_url, settings.oidc_issuer, settings.oidc_audience]):
+        raise RuntimeError("Production requires a configured workforce OIDC identity provider.")
+    if not all([settings.ddi_api_url, settings.ddi_api_token, settings.ddi_source_name, settings.ddi_source_version]):
+        raise RuntimeError("Production requires an approved and configured licensed DDI provider.")
+    if settings.database_url.startswith("sqlite"):
+        raise RuntimeError("Production requires a managed database; SQLite is development-only.")
 
 app = FastAPI(title="Agentic AI Hospital Management API", version="0.3.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])
