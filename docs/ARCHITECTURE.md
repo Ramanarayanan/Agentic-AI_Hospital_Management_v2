@@ -1,18 +1,16 @@
 # Architecture
 
-## Request lifecycle
-1. FastAPI validates payload shape and size.
-2. Privacy minimisation creates a tokenised patient reference and redacts a small set of obvious identifiers from free text.
-3. Patient-context and drug-knowledge adapters are queried independently.
-4. Deterministic safety gates emit PASS/FLAG/UNKNOWN. Current adapters are placeholders, so results remain UNKNOWN.
-5. Optional CrewAI summarisation may describe supplied evidence; it cannot alter safety-check results.
-6. API returns a review record requiring clinician approval.
+## Runtime workflow
+FastAPI validates the request and requires a clinician OIDC JWT. The Orchestrator calls Archivist, Guardian, and Scribe in order. The review is persisted as PENDING_CLINICIAN_APPROVAL. A separate authenticated decision request records APPROVED or REJECTED and an audit event.
 
-## Agent roles (target architecture)
-- **Archivist:** retrieve relevant, access-controlled patient history with provenance.
-- **Guardian:** enforce allergy, interaction, contraindication, evidence freshness, and policy gates. Deterministic checks remain authoritative.
-- **Scribe:** produce a concise, traceable summary for clinician review.
-- **Orchestrator:** route work and enforce state transitions; it cannot bypass Guardian or clinician approval.
+## Agents
+- Archivist reads a patient and relevant clinical resources from a configured read-only FHIR R4 endpoint, retaining resource references and detecting incomplete retrieval.
+- Guardian runs deterministic coded allergy matching and delegates drug-drug interaction evaluation to a configured licensed DDI provider. UNKNOWN is preserved when evidence is missing or incomplete.
+- Scribe produces a factual review draft and limitations; it does not make treatment recommendations.
+- Orchestrator enforces sequence and workflow state. It cannot write prescriptions or update EHR resources.
 
-## Production replacements
-Implement EHR and drug-data adapters with authentication, least privilege, source versioning, provenance, timeouts, retries, audit events, and contract tests. Add durable database storage, RBAC, secrets management, encryption, monitoring, retention policies, and a validated evaluation suite.
+## Persistence and identity
+SQLAlchemy persists review and audit records. OIDC JWT validation uses RS256 and the provider's JWKS, issuer, audience, expiry, subject, and configured clinician role.
+
+## Boundaries
+FHIR and DDI integration settings must be configured for the actual hospital/vendor. The DDI endpoint is a provider-specific contract, not a universal standard. Production deployment requires patient-level authorization/consent enforcement, SMART token lifecycle, maker-checker policy, encrypted database, migrations, immutable audit export, monitoring, and clinical validation.
